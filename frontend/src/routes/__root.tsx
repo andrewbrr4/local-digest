@@ -16,8 +16,11 @@ function Root() {
 
   async function signOut() {
     await api.POST('/api/auth/logout')
-    qc.clear()
-    navigate({ to: '/' })
+    // Leave the signed-in pages first, then drop every cached query. Mounted components (the nav,
+    // the home page) also need to see "signed out": clear() alone leaves them on stale data.
+    await navigate({ to: '/' })
+    qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' })
+    await qc.resetQueries({ queryKey: meQuery.queryKey })
   }
 
   const navLink =
