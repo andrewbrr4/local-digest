@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+.DS_Store
+.playwright-mcp/
+
+# backend
+backend/.venv/
+backend/.outbox/
+__pycache__/
+.ruff_cache/
+.pytest_cache/
+
+# frontend
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo

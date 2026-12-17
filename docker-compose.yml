@@ -1,0 +1,39 @@
+# Local Postgres (and, with --profile full, the API + web app in containers).
+#   docker compose up -d db          # just the database
+#   docker compose --profile full up # everything
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: local_digest
+    ports: ["5433:5432"]  # 5433 on the host, so it never collides with another local Postgres
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      retries: 20
+
+  backend:
+    profiles: [full]
+    build: ./backend
+    env_file: .env
+    environment:
+      ENVIRONMENT: dev
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/local_digest
+      APP_URL: http://localhost:8080
+    ports: ["8000:8080"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  frontend:
+    profiles: [full]
+    build: ./frontend
+    environment:
+      API_UPSTREAM: http://backend:8080
+    ports: ["8080:8080"]
+    depends_on: [backend]
+
+volumes:
+  pgdata:

@@ -1,0 +1,62 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/overpass';
+@import '@fontsource-variable/literata';
+
+/* Wayfinding palette: guide-sign green, topo-map paper, trail-blaze yellow. */
+@theme {
+  --color-paper: #eef1ea;
+  --color-panel: #f8f9f5;
+  --color-ink: #17201b;
+  --color-muted: #5e6b62;
+  --color-sign: #0f5b3e;
+  --color-sign-deep: #0a4430;
+  --color-contour: #c3cfc0;
+  --color-blaze: #f2c230;
+  --color-alert: #a4361e;
+
+  --font-sans: 'Overpass Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Literata Variable', Georgia, serif;
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-blaze);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-blaze);
+  }
+}
+
+@layer components {
+  .field {
+    @apply w-full rounded-md border border-contour bg-panel px-3 py-2.5 text-base text-ink
+      placeholder:text-muted/70 focus:border-sign focus:outline-none focus-visible:outline-none
+      focus:ring-2 focus:ring-sign/25;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-md bg-blaze px-5 py-2.5
+      font-bold text-ink shadow-[inset_0_-2px_0_rgb(0_0_0/0.15)] transition-colors
+      hover:bg-[#e5b41f] disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-quiet {
+    @apply inline-flex items-center justify-center gap-2 rounded-md border border-contour
+      bg-panel px-4 py-2 font-semibold text-ink transition-colors hover:border-sign
+      disabled:opacity-60;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

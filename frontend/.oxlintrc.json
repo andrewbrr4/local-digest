@@ -1,0 +1,7 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "rules": {
+    "react/only-export-components": ["warn", { "allowExportNames": ["Route"] }]
+  },
+  "ignorePatterns": ["src/routeTree.gen.ts", "src/lib/openapi.d.ts"]
+}

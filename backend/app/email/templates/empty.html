@@ -1,0 +1,7 @@
+{% extends "_layout.html" %}
+{% block header %}
+  <h1 style="margin:16px 0 2px 0;font-size:28px;line-height:1.2;color:#17201B;font-weight:normal;">{{ area }}</h1>
+  <div style="font-size:14px;color:#5E6B62;font-style:italic;">Week ending {{ date }}</div>
+  <p style="margin:18px 0 18px 0;font-size:17px;line-height:1.6;color:#17201B;">A quiet week: we didn't find anything new that matched what you care about. Rather than pad this email, we'll check again next week.</p>
+{% endblock %}
+{% block footer %}<a href="{{ prefs_url }}" style="color:#5E6B62;">Broaden your preferences</a>{% endblock %}
