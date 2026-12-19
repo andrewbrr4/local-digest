@@ -28,4 +28,6 @@ async def send_email(*, to: str, subject: str, html: str) -> None:
             headers={"Authorization": f"Bearer {s.resend_api_key.get_secret_value()}"},
             json={"from": s.email_from, "to": [to], "subject": subject, "html": html},
         )
-        resp.raise_for_status()
+        if resp.is_error:
+            # Resend explains rejections (unverified domain, testing-mode recipient) in the body.
+            raise RuntimeError(f"Resend rejected the email ({resp.status_code}): {resp.text}")

@@ -1,6 +1,7 @@
 """Links inside emails: record clicks and more/less-like-this, then redirect."""
 
 import uuid
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import RedirectResponse
@@ -11,6 +12,12 @@ from app.models import Feedback, FeedbackSignal, Item
 from app.tokens import unsign
 
 router = APIRouter(prefix="/api/t", include_in_schema=False)
+
+
+def thanks_page_url(signal: str, story_title: str) -> str:
+    """The web app's thank-you page, with the title escaped so characters like & and # survive."""
+    query = urlencode({"signal": signal, "title": story_title[:120]})
+    return f"{get_settings().app_url}/thanks?{query}"
 
 
 @router.get("/{kind}/{token}")
@@ -34,6 +41,4 @@ async def track(kind: str, token: str, session: Session) -> RedirectResponse:
     await session.commit()
     if kind == "click":
         return RedirectResponse(item.url, status_code=302)
-    return RedirectResponse(
-        f"{get_settings().app_url}/thanks?signal={kind}&title={item.title[:120]}", status_code=302
-    )
+    return RedirectResponse(thanks_page_url(kind, item.title), status_code=302)

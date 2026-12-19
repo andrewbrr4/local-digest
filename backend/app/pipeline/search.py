@@ -16,7 +16,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
-from app.models import AreaSearchRun, Item, SavedSearch, SearchKind, User
+from app.models import AreaSearchRun, Item, SavedSearch, Scope, SearchKind, User
 from app.observability import anthropic_client
 from app.pipeline.research import research
 from app.pipeline.schemas import FoundItem, SearchPlan
@@ -46,11 +46,26 @@ AREA_THEMES: list[tuple[str, str]] = [
 ]
 
 
-def _where(user: User) -> str:
+def describe_area(user: User) -> str:
+    """The place an area search looks at: the whole city or county behind the user's area key.
+
+    Area search results are shared by every user with the same area key, so this must only use
+    what the area key itself names. It must not include the user's neighborhood or ZIP code, and
+    for a city it must not include the county either: some cities span several counties (New
+    York City spans five), and the area key doesn't distinguish between them.
+    """
+    if user.scope == Scope.county and user.county:
+        return f"{user.county}, {user.state}"
+    return f"{user.city}, {user.state}"
+
+
+def describe_user_location(user: User) -> str:
+    """The place a personal search or planning prompt looks at. Includes the neighborhood and
+    ZIP code for users who chose the neighborhood scope, since these results are not shared."""
     parts = [user.area_label]
-    if user.scope.value == "neighborhood" and user.zip:
+    if user.scope == Scope.neighborhood and user.zip:
         parts.append(f"(ZIP {user.zip}; prioritize news near this neighborhood)")
-    if user.county and user.scope.value != "county":
+    if user.county and user.scope != Scope.county:
         parts.append(f"in {user.county}")
     return " ".join(parts)
 
@@ -92,7 +107,7 @@ async def ensure_area_items(
         log.info("area search cache hit: %s %s", area_key, window_end)
         return
 
-    where = _where(user)
+    where = describe_area(user)
 
     async def one(theme: str, desc: str) -> list[dict]:
         found = await research(
@@ -148,7 +163,7 @@ async def ensure_saved_searches(session: AsyncSession, user: User) -> list[Saved
             {
                 "role": "user",
                 "content": PLAN_PROMPT.format(
-                    where=_where(user),
+                    where=describe_user_location(user),
                     topics=topics,
                     interests=user.interests or "(nothing written)",
                     avoid=user.avoid or "(nothing)",
@@ -199,7 +214,7 @@ async def run_personal_searches(
 
     queries = [s.value for s in searches if s.kind == SearchKind.query]
     sites = [s.value for s in searches if s.kind == SearchKind.site]
-    where = _where(user)
+    where = describe_user_location(user)
     tag = f"user:v{user.prefs_version}"
 
     async def run_queries() -> list[dict]:
