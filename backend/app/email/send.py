@@ -30,4 +30,7 @@ async def send_email(*, to: str, subject: str, html: str) -> None:
         )
         if resp.is_error:
             # Resend explains rejections (unverified domain, testing-mode recipient) in the body.
-            raise RuntimeError(f"Resend rejected the email ({resp.status_code}): {resp.text}")
+            # Log it server-side only: exception messages end up in digests.error, which the API
+            # returns to users.
+            log.error("Resend rejected email (%s): %s", resp.status_code, resp.text)
+            raise RuntimeError(f"Email delivery failed ({resp.status_code})")
